@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="CareSync" />
+  <title>CareSync — Shahenda & Ahmed</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js for gentle, pleasant completion chimes (synthesized, no external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Firebase Modular SDK (Compat build for clean single-file browser loading) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Safe area insets for iPhone notch / Dynamic Island and home bar */
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.35s ease, color 0.25s ease;
+    }
+
+    /* Consistent crisp inline SVG icon sizing & vertical centering */
+    .icon-svg {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* Smooth custom scrollbars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle pop animation when marking a task as done */
+    @keyframes checkPop {
+      0% { transform: scale(0.95); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .animate-check-pop {
+      animation: checkPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Glassmorphism header backdrop */
+    .glass-header {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#FFF0F5] text-slate-800 antialiased selection:bg-pink-200">
+
+  <!-- Sticky Top App Bar -->
+  <header id="appHeader" class="sticky top-0 z-30 glass-header bg-white/85 border-b border-black/5 transition-colors duration-300">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand & Live Clock -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="brandIcon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center shadow-sm shrink-0 transition-all duration-300">
+          <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 truncate">
+            CareSync
+          </h1>
+          <div class="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <span id="liveClockDisplay" class="tabular-nums">--:--:--</span>
+            <span>•</span>
+            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold leading-none">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+              <span>Local Mode</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Quick Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="openScheduleModal()" title="Edit Meal & Anchor Times"
+          class="h-10 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition inline-flex items-center justify-center gap-1.5 text-xs font-semibold leading-none">
+          <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span class="hidden sm:inline">Meal Times</span>
+        </button>
+
+        <button onclick="openSyncModal()" title="Live Cloud Sync & Backup"
+          class="h-10 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition inline-flex items-center justify-center gap-1.5 text-xs font-semibold leading-none">
+          <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+
+        <button onclick="openItemModal()" id="headerAddBtn"
+          class="h-10 px-3 sm:px-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 active:scale-95 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 text-xs font-bold leading-none">
+          <svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Add</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-4 pb-12 space-y-5">
+
+    <!-- 1. Two-Person Profile Switcher Cards (Shahenda & Ahmed) -->
+    <section aria-label="Profile Selector">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <!-- Shahenda Tab (Soft Pink) -->
+        <button onclick="switchProfile('shahenda')" id="tab-shahenda"
+          class="profile-tab group relative p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 bg-white border-pink-400 shadow-md ring-2 ring-pink-200">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
+              <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                <path d="M20 3v4"/><path d="M22 5h-4"/>
+              </svg>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <span id="pct-shahenda" class="text-xs font-extrabold text-pink-600 tabular-nums leading-none">0%</span>
+              <span id="badge-shahenda" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 tabular-nums leading-none">
+                0/0
+              </span>
+            </div>
+          </div>
+          <div class="font-display font-extrabold text-base sm:text-lg text-slate-900 truncate">Shahenda</div>
+          <div class="text-xs text-slate-500 truncate">Meds, Skin & Hair</div>
+          <div class="w-full h-2 bg-pink-100 rounded-full overflow-hidden mt-2.5">
+            <div id="prog-shahenda" class="h-full bg-pink-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </button>
+
+        <!-- Ahmed Tab (Baby Blue) -->
+        <button onclick="switchProfile('ahmed')" id="tab-ahmed"
+          class="profile-tab group relative p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 bg-white/80 border-transparent hover:bg-white">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+              <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <span id="pct-ahmed" class="text-xs font-extrabold text-sky-600 tabular-nums leading-none">0%</span>
+              <span id="badge-ahmed" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 tabular-nums leading-none">
+                0/0
+              </span>
+            </div>
+          </div>
+          <div class="font-display font-extrabold text-base sm:text-lg text-slate-900 truncate">Ahmed</div>
+          <div class="text-xs text-slate-500 truncate">Meds & Hair Checklist</div>
+          <div class="w-full h-2 bg-sky-100 rounded-full overflow-hidden mt-2.5">
+            <div id="prog-ahmed" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Date & Day-of-Week Preview + Filter Controls -->
+    <section class="bg-white/90 rounded-2xl p-3.5 sm:p-4 shadow-xs border border-black/5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="selectedDateLabel" class="font-display font-bold text-sm sm:text-base text-slate-800">
+            Today
+          </span>
+          <button id="resetTodayBtn" onclick="selectDateOffset(0)" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            Back to Today
+          </button>
+        </div>
+
+        <!-- Due Today vs Show All Toggle -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleFilterMode()" id="filterToggleBtn"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold leading-none transition border bg-slate-900 text-white border-slate-900 shadow-xs">
+            <svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span id="filterToggleText">Due Today Only</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7-Day Interactive Strip -->
+      <div id="weekStrip" class="grid grid-cols-7 gap-1.5 pt-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- 3. Next Upcoming Dose Spotlight Banner -->
+    <section id="nextUpBanner" class="rounded-2xl p-4 text-white shadow-md bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-500 transition-all duration-300">
+      <div class="flex items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full leading-none">
+            <svg class="icon-svg w-3.5 h-3.5 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+            <span id="nextUpLabel">Next Scheduled Dose</span>
+          </div>
+          <h2 id="nextUpTitle" class="font-display font-extrabold text-base sm:text-lg truncate">
+            Loading schedule...
+          </h2>
+          <p id="nextUpSubtitle" class="text-xs sm:text-sm text-white/90 truncate">
+            Checking upcoming items...
+          </p>
+        </div>
+        <div class="text-right shrink-0">
+          <div id="nextUpCountdown" class="font-display font-extrabold text-lg sm:text-2xl tabular-nums tracking-tight">
+            --:--:--
+          </div>
+          <div id="nextUpTime" class="text-xs font-medium text-white/85">
+            at --:--
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Active Profile Sub-Section Navigation (Dynamic for Shahenda & Ahmed) -->
+    <section id="profileSubNav" class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <h3 id="subNavTitle" class="font-display font-bold text-xs uppercase tracking-wider text-pink-800/80">
+          Shahenda's Care Sections
+        </h3>
+        <span id="subNavHint" class="text-xs text-pink-700 font-medium">Switch section below</span>
+      </div>
+      <div id="subTabsContainer" class="grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 bg-pink-200/60 rounded-2xl">
+        <!-- Sub-tabs rendered dynamically per active profile -->
+      </div>
+    </section>
+
+    <!-- 5. Active Checklist Header & Quick Summary -->
+    <section class="flex items-center justify-between gap-3 pt-1">
+      <div class="min-w-0">
+        <h2 id="sectionHeading" class="font-display font-extrabold text-lg sm:text-xl text-slate-900 truncate">
+          Shahenda's Daily Medications
+        </h2>
+        <p id="sectionSubheading" class="text-xs sm:text-sm text-slate-500">
+          Tap "Mark as Done" as you complete each step
+        </p>
+      </div>
+      <button onclick="openItemModal()" id="inlineAddBtn"
+        class="h-9 px-3.5 rounded-xl text-xs font-bold leading-none bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 shadow-xs transition inline-flex items-center justify-center gap-1.5 shrink-0">
+        <svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>Add Item</span>
+      </button>
+    </section>
+
+    <!-- 6. Task Cards List -->
+    <section id="taskListContainer" class="space-y-3">
+      <!-- Task cards rendered dynamically via JS -->
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD / EDIT CHECKLIST ITEM                                    -->
+  <!-- ===================================================================== -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="itemModalTitle" class="font-display font-extrabold text-lg text-slate-900">Add Checklist Item</h3>
+        <button onclick="closeModal('itemModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 inline-flex items-center justify-center text-slate-600">
+          <svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveItemForm(event)" class="space-y-4">
+        <input type="hidden" id="editItemId" />
+
+        <!-- Profile & Section Assignment -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Person</label>
+            <select id="itemPerson" onchange="updateCategoryOptionsForPerson()" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400">
+              <option value="shahenda">Shahenda</option>
+              <option value="ahmed">Ahmed</option>
+            </select>
+          </div>
+          <div id="subSectionWrapper">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Checklist Section</label>
+            <select id="itemCategory" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400">
+              <option value="meds">Medications</option>
+              <option value="skin">Skin Checklist</option>
+              <option value="hair">Hair Checklist</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Medication / Product Name -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Medication or Product Name *</label>
+          <input type="text" id="itemName" required placeholder="e.g., Vita D3 4000 IU or Hydrating Lip Balm"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-400" />
+        </div>
+
+        <!-- Dosage & Timing Notes -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Dosage & Instructions *</label>
+          <input type="text" id="itemDosage" required placeholder="e.g., 1 capsule after lunch • 12 months"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-400" />
+        </div>
+
+        <!-- Schedule Anchor / Time -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Anchor Schedule</label>
+            <select id="itemAnchor" onchange="handleAnchorSelectChange()" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400">
+              <option value="wakeup">Wake-up / Morning</option>
+              <option value="lunch">After Lunch</option>
+              <option value="dinner">After Dinner</option>
+              <option value="bedtime">Bedtime / Night</option>
+              <option value="custom">Custom Time</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Exact Time</label>
+            <input type="time" id="itemCustomTime" value="08:15"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400" />
+          </div>
+        </div>
+
+        <!-- Frequency Rule -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Frequency</label>
+          <select id="itemFreqType" onchange="toggleDaysSelector()" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <option value="daily">Every Day (Daily)</option>
+            <option value="eod">Every Other Day (Alternating)</option>
+            <option value="days">Specific Days of Week (e.g., 2x or 3x/wk)</option>
+          </select>
+        </div>
+
+        <!-- Day checkboxes when 'days' is selected -->
+        <div id="daysSelectorWrapper" class="hidden space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700">Select Days</label>
+          <div class="grid grid-cols-7 gap-1 text-center">
+            <label class="cursor-pointer"><input type="checkbox" value="6" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Sat</span></label>
+            <label class="cursor-pointer"><input type="checkbox" value="0" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Sun</span></label>
+            <label class="cursor-pointer"><input type="checkbox" value="1" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Mon</span></label>
+            <label class="cursor-pointer"><input type="checkbox" value="2" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Tue</span></label>
+            <label class="cursor-pointer"><input type="checkbox" value="3" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Wed</span></label>
+            <label class="cursor-pointer"><input type="checkbox" value="4" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Thu</span></label>
+            <label class="cursor-pointer"><input type="checkbox" value="5" class="day-cb hidden peer" /><span class="block py-2 rounded-lg text-xs font-bold bg-slate-100 peer-checked:bg-pink-500 peer-checked:text-white">Fri</span></label>
+          </div>
+        </div>
+
+        <!-- Optional Duration / Course Tag -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Course Duration Note (Optional)</label>
+          <input type="text" id="itemDuration" placeholder="e.g., 12 months course or 20-day course"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('itemModal')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm">
+            Save Item
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: MEAL & ANCHOR SCHEDULE SETTINGS                              -->
+  <!-- ===================================================================== -->
+  <div id="scheduleModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-display font-extrabold text-lg text-slate-900">Daily Meal & Anchor Times</h3>
+          <p class="text-xs text-slate-500">Adjusting these updates all linked countdowns automatically</p>
+        </div>
+        <button onclick="closeModal('scheduleModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 inline-flex items-center justify-center text-slate-600">
+          <svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveScheduleSettings(event)" class="space-y-3.5">
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-amber-50/70 border border-amber-200/60">
+          <div>
+            <div class="text-sm font-bold text-slate-800 inline-flex items-center gap-1.5">
+              <svg class="icon-svg w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+              </svg>
+              <span>Wake-up / Morning</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Morning vitamins, sprays & skincare</div>
+          </div>
+          <input type="time" id="anchorWakeup" class="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-orange-50/70 border border-orange-200/60">
+          <div>
+            <div class="text-sm font-bold text-slate-800 inline-flex items-center gap-1.5">
+              <svg class="icon-svg w-4 h-4 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+              </svg>
+              <span>After Lunch</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Ferroduonal, Floxia & Nutrivan caps</div>
+          </div>
+          <input type="time" id="anchorLunch" class="rounded-xl border border-orange-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/60">
+          <div>
+            <div class="text-sm font-bold text-slate-800 inline-flex items-center gap-1.5">
+              <svg class="icon-svg w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a10 10 0 1 0 10 10H12V2Z"/><path d="M12 12 2.1 9.1"/><path d="m12 12 3.9 7.8"/>
+              </svg>
+              <span>After Dinner</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Netlook / Roaccutane capsule</div>
+          </div>
+          <input type="time" id="anchorDinner" class="rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
+        </div>
+
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-purple-50/70 border border-purple-200/60">
+          <div>
+            <div class="text-sm font-bold text-slate-800 inline-flex items-center gap-1.5">
+              <svg class="icon-svg w-4 h-4 text-purple-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+              </svg>
+              <span>Bedtime / Night</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Night lotions, foam & PM skincare</div>
+          </div>
+          <input type="time" id="anchorBedtime" class="rounded-xl border border-purple-300 bg-white px-3 py-2 text-sm font-bold text-slate-800" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('scheduleModal')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm">Update Times</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: CLOUD SYNC (FIREBASE) & BACKUP                               -->
+  <!-- ===================================================================== -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-display font-extrabold text-lg text-slate-900">Real-Time Couple Sync</h3>
+          <p class="text-xs text-slate-500">Sync across iPhone & Desktop via Firebase Firestore</p>
+        </div>
+        <button onclick="closeModal('syncModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 inline-flex items-center justify-center text-slate-600">
+          <svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1.5">
+        <div class="font-bold inline-flex items-center gap-1.5">
+          <svg class="icon-svg w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+          </svg>
+          <span>How Live Sync Works:</span>
+        </div>
+        <p>Out of the box, your data saves locally on this browser. To sync live between Shahenda and Ahmed's devices:</p>
+        <ol class="list-decimal list-inside space-y-1 text-sky-800">
+          <li>Create a free project at <strong>console.firebase.google.com</strong> and enable <strong>Cloud Firestore</strong> (Test Mode).</li>
+          <li>Copy your Web App's <code class="bg-white px-1 rounded">firebaseConfig</code> JSON object and paste it below with a shared Room Code.</li>
+        </ol>
+      </div>
+
+      <form onsubmit="saveFirebaseConfig(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Shared Household Room Code</label>
+          <input type="text" id="fbRoomCode" placeholder="e.g., shahenda-ahmed-2026"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Firebase Config JSON</label>
+          <textarea id="fbConfigInput" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}'
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="disconnectFirebase()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">
+            Use Local Only
+          </button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">
+            Connect Live Sync
+          </button>
+        </div>
+      </form>
+
+      <div class="border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
+        <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center gap-1.5 leading-none">
+          <svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Copy JSON Backup</span>
+        </button>
+        <button onclick="resetToDefaultPrescriptions()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100">
+          Restore Default Prescriptions
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & DATA                                              -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 0. INLINE SVG ICON LIBRARY (Guaranteed rendering on iOS Safari & Desktop)
+    // -----------------------------------------------------------------------
+    const ICONS = {
+      pills: `<svg class="icon-svg w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`,
+      droplet: `<svg class="icon-svg w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>`,
+      hair: `<svg class="icon-svg w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>`,
+      layers: `<svg class="icon-svg w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+      clock: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      check: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      checkCircle: `<svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+      rotateLeft: `<svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
+      pen: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+      trash: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      hourglass: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>`,
+      bell: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+      alert: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+      calendar: `<svg class="icon-svg w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+      calendarCheck: `<svg class="icon-svg w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>`,
+    };
+
+    // -----------------------------------------------------------------------
+    // 1. DEFAULT PRESCRIPTION & ROUTINE DATASET (Tailored to Shahenda & Ahmed)
+    // -----------------------------------------------------------------------
+    const DEFAULT_ANCHORS = {
+      wakeup: '08:15',
+      lunch: '15:30',
+      dinner: '20:30',
+      bedtime: '23:00',
+    };
+
+    // Anchor start date for every-other-day calculation (2026-12-12 from prescription date)
+    const EOD_EPOCH = '2026-12-12';
+
+    const DEFAULT_ITEMS = [
+      // ==================== SHAHENDA: ORAL MEDICATIONS ====================
+      {
+        id: 'sh-med-vitad3',
+        person: 'shahenda',
+        category: 'meds',
+        name: 'Vita D3 4000 IU ODF',
+        dosage: '1 strip on tongue once daily in the morning',
+        duration: '12 months course',
+        anchor: 'wakeup',
+        customTime: '08:15',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-med-ferro',
+        person: 'shahenda',
+        category: 'meds',
+        name: 'Ferroduonal 100mg + C-Retard Cap',
+        dosage: '1 Ferroduonal cap + 1 Vitamin C cap together after lunch',
+        duration: '3x/week (Sat, Mon, Wed)',
+        anchor: 'lunch',
+        customTime: '15:30',
+        freqType: 'days',
+        days: [6, 1, 3], // Sat, Mon, Wed
+      },
+      {
+        id: 'sh-med-floxia',
+        person: 'shahenda',
+        category: 'meds',
+        name: 'Floxia Tablets',
+        dosage: '2 tablets once daily after lunch',
+        duration: '12 months course',
+        anchor: 'lunch',
+        customTime: '15:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-med-netlook',
+        person: 'shahenda',
+        category: 'meds',
+        name: 'Netlook 20mg Cap (Roaccutane)',
+        dosage: '1 capsule once daily right after dinner/main meal',
+        duration: '12 months course',
+        anchor: 'dinner',
+        customTime: '20:30',
+        freqType: 'daily',
+        days: [],
+      },
+
+      // ==================== SHAHENDA: SKIN CHECKLIST ====================
+      {
+        id: 'sh-skin-cleanser-am',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'La Roche-Posay Effaclar Cleanser (AM)',
+        dosage: 'Gentle morning facial wash',
+        duration: 'Daily AM',
+        anchor: 'wakeup',
+        customTime: '08:15',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-skin-moisturizer-am',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'La Roche-Posay Supramolecular Serum (AM)',
+        dosage: 'Apply hydrating barrier moisturizer after cleansing',
+        duration: 'Daily AM',
+        anchor: 'wakeup',
+        customTime: '08:20',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-skin-sunscreen',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'Neutrogena Ultra Sheer SPF 50+ Fluid',
+        dosage: 'Apply 15 mins before sun exposure • Reapply every 2 hrs',
+        duration: 'Essential with Netlook',
+        anchor: 'wakeup',
+        customTime: '08:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-skin-lipbalm',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'Hydrating Lip Balm / Aquaphor Ointment',
+        dosage: 'Apply generously AM, Midday & PM to prevent Netlook lip dryness',
+        duration: 'Supportive Care',
+        anchor: 'lunch',
+        customTime: '15:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-skin-eyedrops',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'Lubricating Eye Drops & Nasal Mist',
+        dosage: '1–2 drops per eye for isotretinoin dryness relief',
+        duration: 'Supportive Care',
+        anchor: 'dinner',
+        customTime: '20:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-skin-cleanser-pm',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'La Roche-Posay Effaclar Cleanser (PM)',
+        dosage: 'Evening wash to remove sunscreen & impurities',
+        duration: 'Daily PM',
+        anchor: 'bedtime',
+        customTime: '22:45',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-skin-moisturizer-pm',
+        person: 'shahenda',
+        category: 'skin',
+        name: 'La Roche-Posay Supramolecular Serum (PM)',
+        dosage: 'Overnight hydration recovery before sleep',
+        duration: 'Daily PM',
+        anchor: 'bedtime',
+        customTime: '23:00',
+        freqType: 'daily',
+        days: [],
+      },
+
+      // ==================== SHAHENDA: HAIR CHECKLIST ====================
+      {
+        id: 'sh-hair-seropipe-am',
+        person: 'shahenda',
+        category: 'hair',
+        name: 'Seropipe Eyelash & Eyebrow Serum (AM)',
+        dosage: 'Apply thinly along clean lashes & brows (1st daily dose)',
+        duration: '12 months course',
+        anchor: 'wakeup',
+        customTime: '08:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-hair-dermedic',
+        person: 'shahenda',
+        category: 'hair',
+        name: 'Dermedic Capilarte Anti-Dandruff Shampoo',
+        dosage: 'Apply to DRY scalp 15 mins before shower, then rinse well',
+        duration: '2x/week (Mon & Thu)',
+        anchor: 'custom',
+        customTime: '19:30',
+        freqType: 'days',
+        days: [1, 4], // Mon, Thu
+      },
+      {
+        id: 'sh-hair-diprosalic',
+        person: 'shahenda',
+        category: 'hair',
+        name: 'Diprosalic Scalp Lotion',
+        dosage: '20 drops across entire scalp once daily',
+        duration: '20-day intensive course',
+        anchor: 'custom',
+        customTime: '22:00',
+        freqType: 'daily',
+        days: [],
+        courseDays: 20,
+        startDate: '2026-12-12',
+      },
+      {
+        id: 'sh-hair-neostrata',
+        person: 'shahenda',
+        category: 'hair',
+        name: 'Neostrata Anti-Hair Loss Lotion',
+        dosage: '8 sprays on front scalp once daily & massage gently',
+        duration: '12 months course',
+        anchor: 'custom',
+        customTime: '22:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'sh-hair-normelan',
+        person: 'shahenda',
+        category: 'hair',
+        name: 'Normelan Anti-Hair Loss Vials',
+        dosage: 'Apply 1 ampoule onto front scalp (Every Other Day)',
+        duration: '12 months course',
+        anchor: 'bedtime',
+        customTime: '22:45',
+        freqType: 'eod',
+        days: [],
+      },
+      {
+        id: 'sh-hair-seropipe-pm',
+        person: 'shahenda',
+        category: 'hair',
+        name: 'Seropipe Eyelash & Eyebrow Serum (PM)',
+        dosage: 'Apply thinly along clean lashes & brows (2nd daily dose)',
+        duration: '12 months course',
+        anchor: 'bedtime',
+        customTime: '23:00',
+        freqType: 'daily',
+        days: [],
+      },
+
+      // ==================== AHMED: MEDICATIONS ====================
+      {
+        id: 'ah-med-finjuve',
+        person: 'ahmed',
+        category: 'meds',
+        name: 'Finjuve Solution Spray',
+        dosage: '4 sprays on front scalp once daily',
+        duration: '12 months course',
+        anchor: 'wakeup',
+        customTime: '08:15',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'ah-med-regaine',
+        person: 'ahmed',
+        category: 'meds',
+        name: 'Regaine 5% Foam (or Hair Plus Back 5%)',
+        dosage: 'Half a capful once daily on beard & front scalp',
+        duration: '12 months course',
+        anchor: 'custom',
+        customTime: '22:30',
+        freqType: 'daily',
+        days: [],
+      },
+
+      // ==================== AHMED: HAIR CHECKLIST ====================
+      {
+        id: 'ah-hair-nutrivan',
+        person: 'ahmed',
+        category: 'hair',
+        name: 'Nutrivan Advanced Hair Formula Cap',
+        dosage: '2 capsules once daily after lunch',
+        duration: '12 months course',
+        anchor: 'lunch',
+        customTime: '15:30',
+        freqType: 'daily',
+        days: [],
+      },
+      {
+        id: 'ah-hair-justinblue',
+        person: 'ahmed',
+        category: 'hair',
+        name: 'Justin Blue Super Act Shampoo',
+        dosage: 'Apply to scalp 15 mins before showering, then wash off',
+        duration: '2x/week (Mon & Thu)',
+        anchor: 'custom',
+        customTime: '20:00',
+        freqType: 'days',
+        days: [1, 4], // Mon, Thu
+      },
+      {
+        id: 'ah-hair-solodex',
+        person: 'ahmed',
+        category: 'hair',
+        name: 'Solodex Anti-Dandruff Lotion',
+        dosage: '6 sprays across entire scalp (Leave-in — do NOT rinse)',
+        duration: '2x/week (Mon & Thu)',
+        anchor: 'custom',
+        customTime: '22:15',
+        freqType: 'days',
+        days: [1, 4], // Mon, Thu
+      },
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. APPLICATION STATE & STORAGE ENGINE
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'caresync_couple_state_v2';
+    const LEGACY_STORAGE_KEY = 'caresync_trio_state_v1';
+    const FB_CONFIG_KEY = 'caresync_trio_firebase_v1';
+
+    let appState = {
+      anchors: { ...DEFAULT_ANCHORS },
+      items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+      completions: {}, // Format: { "YYYY-MM-DD": { "itemId": "08:22 AM" } }
+    };
+
+    let uiState = {
+      activeProfile: 'shahenda', // 'shahenda' | 'ahmed'
+      activeSubTab: {
+        shahenda: 'meds', // 'meds' | 'skin' | 'hair'
+        ahmed: 'all',     // 'all' | 'meds' | 'hair'
+      },
+      selectedDateOffset: 0,     // 0 = Today, +1 = Tomorrow, etc.
+      dueTodayOnly: true,
+    };
+
+    let db = null;
+    let unsubscribeFirestore = null;
+    let isRemoteUpdate = false;
+
+    // Theme palettes for Shahenda (Soft Pink) & Ahmed (Baby Blue)
+    const PROFILE_THEMES = {
+      shahenda: {
+        displayName: 'Shahenda',
+        bodyBg: '#FFF0F5',
+        accentBtn: 'bg-pink-600 hover:bg-pink-700 text-white',
+        brandGrad: 'from-pink-500 to-rose-500',
+        bannerGrad: 'from-pink-500 via-rose-500 to-fuchsia-500',
+        tabRing: 'border-pink-400 ring-2 ring-pink-200 bg-white shadow-md',
+        pillBg: 'bg-pink-100 text-pink-700',
+        doneBtn: 'bg-pink-600 hover:bg-pink-700 text-white',
+        subNavBg: 'bg-pink-200/60',
+        subNavTitleColor: 'text-pink-900/80',
+        subNavHintColor: 'text-pink-700',
+        subTabActive: 'bg-white text-pink-700 shadow-xs',
+        subTabInactive: 'text-pink-950/70 hover:bg-white/50',
+        subBadgeActive: 'bg-pink-100 text-pink-700',
+        subBadgeInactive: 'bg-pink-100/80 text-pink-700',
+      },
+      ahmed: {
+        displayName: 'Ahmed',
+        bodyBg: '#EFF8FF',
+        accentBtn: 'bg-sky-600 hover:bg-sky-700 text-white',
+        brandGrad: 'from-sky-500 to-blue-600',
+        bannerGrad: 'from-sky-500 via-blue-500 to-indigo-500',
+        tabRing: 'border-sky-400 ring-2 ring-sky-200 bg-white shadow-md',
+        pillBg: 'bg-sky-100 text-sky-700',
+        doneBtn: 'bg-sky-600 hover:bg-sky-700 text-white',
+        subNavBg: 'bg-sky-200/60',
+        subNavTitleColor: 'text-sky-900/80',
+        subNavHintColor: 'text-sky-700',
+        subTabActive: 'bg-white text-sky-700 shadow-xs',
+        subTabInactive: 'text-sky-950/70 hover:bg-white/50',
+        subBadgeActive: 'bg-sky-100 text-sky-700',
+        subBadgeInactive: 'bg-sky-100/80 text-sky-700',
+      },
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. DATE & SCHEDULE HELPERS
+    // -----------------------------------------------------------------------
+    function getTargetDate(offset = uiState.selectedDateOffset) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + offset);
+      return d;
+    }
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getEffectiveTime24(item) {
+      if (item.anchor && item.anchor !== 'custom' && appState.anchors[item.anchor]) {
+        return appState.anchors[item.anchor];
+      }
+      return item.customTime || '09:00';
+    }
+
+    function formatTime12(time24) {
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function isItemDueOnDate(item, dateObj) {
+      if (item.freqType === 'daily') return true;
+
+      if (item.freqType === 'days') {
+        const dow = dateObj.getDay(); // 0=Sun ... 6=Sat
+        return Array.isArray(item.days) && item.days.includes(dow);
+      }
+
+      if (item.freqType === 'eod') {
+        const epoch = new Date(EOD_EPOCH + 'T00:00:00');
+        const diffDays = Math.round((dateObj - epoch) / (1000 * 60 * 60 * 24));
+        return Math.abs(diffDays) % 2 === 0;
+      }
+
+      return true;
+    }
+
+    function getFrequencyBadgeText(item) {
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      if (item.freqType === 'daily') return 'Daily';
+      if (item.freqType === 'eod') return 'Every Other Day';
+      if (item.freqType === 'days') {
+        const names = (item.days || []).map((d) => dayNames[d]).join(', ');
+        return names ? `${item.days.length}x/Wk (${names})` : 'Weekly';
+      }
+      return 'Daily';
+    }
+
+    function getCourseDayInfo(item, dateObj) {
+      if (!item.courseDays || !item.startDate) return null;
+      const start = new Date(item.startDate + 'T00:00:00');
+      const diff = Math.floor((dateObj - start) / (1000 * 60 * 60 * 24)) + 1;
+      if (diff < 1) return `Starts ${item.startDate}`;
+      if (diff <= item.courseDays) return `Day ${diff} of ${item.courseDays}`;
+      return `Course Complete (${item.courseDays}d)`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. STORAGE & FIREBASE LIVE SYNC
+    // -----------------------------------------------------------------------
+    function migrateLegacyItems(items) {
+      return items.map((item) => {
+        if (item.person === 'ramadan') {
+          return { ...item, person: 'ahmed', category: 'hair' };
+        }
+        return item;
+      });
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.anchors) appState.anchors = { ...DEFAULT_ANCHORS, ...parsed.anchors };
+          if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+            appState.items = migrateLegacyItems(parsed.items);
+          }
+          if (parsed.completions) appState.completions = parsed.completions;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        }
+      } catch (err) {
+        console.error('Error loading local state:', err);
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('LocalStorage save failed:', err);
+      }
+
+      if (db && !isRemoteUpdate) {
+        const fbMeta = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        if (fbMeta.roomCode) {
+          db.collection('caresync_rooms')
+            .doc(fbMeta.roomCode)
+            .set(appState, { merge: true })
+            .catch((e) => console.warn('Firestore sync error:', e));
+        }
+      }
+    }
+
+    function initFirebaseFromStorage() {
+      try {
+        const raw = localStorage.getItem(FB_CONFIG_KEY);
+        if (!raw) return;
+        const { config, roomCode } = JSON.parse(raw);
+        if (!config || !roomCode) return;
+
+        document.getElementById('fbRoomCode').value = roomCode;
+        document.getElementById('fbConfigInput').value = JSON.stringify(config, null, 2);
+
+        if (!firebase.apps.length) {
+          firebase.initializeApp(config);
+        }
+        db = firebase.firestore();
+
+        if (unsubscribeFirestore) unsubscribeFirestore();
+        unsubscribeFirestore = db
+          .collection('caresync_rooms')
+          .doc(roomCode)
+          .onSnapshot(
+            (doc) => {
+              updateSyncBadge(true, roomCode);
+              if (doc.exists) {
+                const data = doc.data();
+                isRemoteUpdate = true;
+                if (data.anchors) appState.anchors = data.anchors;
+                if (data.items) appState.items = migrateLegacyItems(data.items);
+                if (data.completions) appState.completions = data.completions;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                renderAll();
+                isRemoteUpdate = false;
+              } else {
+                persistState();
+              }
+            },
+            (err) => {
+              console.error('Snapshot listener failed:', err);
+              updateSyncBadge(false);
+            }
+          );
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        updateSyncBadge(false);
+      }
+    }
+
+    function updateSyncBadge(connected, roomCode = '') {
+      const pill = document.getElementById('syncStatusPill');
+      if (connected) {
+        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold leading-none';
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span><span>Live: ${escapeHtml(roomCode)}</span>`;
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold leading-none';
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span>Local Mode</span>`;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. SOUND FEEDBACK & TOAST NOTIFICATIONS
+    // -----------------------------------------------------------------------
+    function playChime() {
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.start();
+          const synth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 },
+          }).toDestination();
+          synth.triggerAttackRelease('C6', '16n');
+          setTimeout(() => synth.triggerAttackRelease('E6', '16n'), 90);
+        }
+      } catch (e) {
+        // Ignore audio errors on muted devices
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+      const iconHtml =
+        type === 'success'
+          ? `<span class="text-emerald-400 flex items-center">${ICONS.checkCircle}</span>`
+          : `<span class="text-white flex items-center">${ICONS.alert}</span>`;
+      el.className = `${colors} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold inline-flex items-center gap-2 animate-check-pop pointer-events-auto`;
+      el.innerHTML = `${iconHtml}<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. CORE ACTIONS: TOGGLE DONE, PROFILE SWITCH, ADD/EDIT/DELETE
+    // -----------------------------------------------------------------------
+    function toggleTaskCompletion(itemId) {
+      const dateKey = formatDateKey(getTargetDate());
+      if (!appState.completions[dateKey]) {
+        appState.completions[dateKey] = {};
+      }
+
+      if (appState.completions[dateKey][itemId]) {
+        delete appState.completions[dateKey][itemId];
+        showToast('Marked as incomplete');
+      } else {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        appState.completions[dateKey][itemId] = timeStr;
+        playChime();
+
+        const targetDate = getTargetDate();
+        const dueItems = appState.items.filter(
+          (i) => i.person === uiState.activeProfile && isItemDueOnDate(i, targetDate)
+        );
+        const allDone =
+          dueItems.length > 0 && dueItems.every((i) => Boolean(appState.completions[dateKey][i.id]));
+        if (allDone) {
+          showToast(`100% Complete for ${PROFILE_THEMES[uiState.activeProfile].displayName}!`);
+        } else {
+          showToast('Awesome! Marked as done');
+        }
+      }
+
+      persistState();
+      renderAll();
+    }
+
+    function switchProfile(profile) {
+      uiState.activeProfile = profile;
+      applyTheme(profile);
+      renderAll();
+    }
+
+    function switchSubTab(subTab) {
+      uiState.activeSubTab[uiState.activeProfile] = subTab;
+      renderAll();
+    }
+
+    function selectDateOffset(offset) {
+      uiState.selectedDateOffset = offset;
+      renderAll();
+    }
+
+    function toggleFilterMode() {
+      uiState.dueTodayOnly = !uiState.dueTodayOnly;
+      renderAll();
+    }
+
+    function applyTheme(profile) {
+      const theme = PROFILE_THEMES[profile];
+      document.body.style.backgroundColor = theme.bodyBg;
+
+      const brandIcon = document.getElementById('brandIcon');
+      brandIcon.className = `w-10 h-10 rounded-2xl bg-gradient-to-br ${theme.brandGrad} text-white flex items-center justify-center shadow-sm shrink-0 transition-all duration-300`;
+
+      const headerAddBtn = document.getElementById('headerAddBtn');
+      headerAddBtn.className = `h-10 px-3 sm:px-3.5 rounded-xl ${theme.accentBtn} active:scale-95 shadow-sm transition inline-flex items-center justify-center gap-1.5 text-xs font-bold leading-none`;
+
+      const banner = document.getElementById('nextUpBanner');
+      banner.className = `rounded-2xl p-4 text-white shadow-md bg-gradient-to-r ${theme.bannerGrad} transition-all duration-300`;
+
+      ['shahenda', 'ahmed'].forEach((p) => {
+        const tab = document.getElementById(`tab-${p}`);
+        if (p === profile) {
+          tab.className = `profile-tab group relative p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 ${PROFILE_THEMES[p].tabRing}`;
+        } else {
+          tab.className = `profile-tab group relative p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 bg-white/75 border-transparent hover:bg-white opacity-85 hover:opacity-100`;
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. RENDERING ENGINE
+    // -----------------------------------------------------------------------
+    function renderAll() {
+      renderWeekStrip();
+      renderProgressBadges();
+      renderProfileSubNav();
+      renderTaskList();
+      updateLiveCountdowns();
+    }
+
+    function renderWeekStrip() {
+      const container = document.getElementById('weekStrip');
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const targetDate = getTargetDate();
+      const labelEl = document.getElementById('selectedDateLabel');
+      const resetBtn = document.getElementById('resetTodayBtn');
+
+      if (uiState.selectedDateOffset === 0) {
+        labelEl.textContent = `Today • ${targetDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`;
+        resetBtn.classList.add('hidden');
+      } else {
+        labelEl.textContent = targetDate.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+        resetBtn.classList.remove('hidden');
+      }
+
+      const filterBtn = document.getElementById('filterToggleBtn');
+      const filterTxt = document.getElementById('filterToggleText');
+      if (uiState.dueTodayOnly) {
+        filterBtn.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold leading-none transition border bg-slate-900 text-white border-slate-900 shadow-xs';
+        filterTxt.textContent = 'Due Today Only';
+      } else {
+        filterBtn.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold leading-none transition border bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+        filterTxt.textContent = 'Showing All Items';
+      }
+
+      let html = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() + i);
+        const isSelected = i === uiState.selectedDateOffset;
+        const dayShort = d.toLocaleDateString([], { weekday: 'short' });
+        const dayNum = d.getDate();
+
+        html += `
+          <button onclick="selectDateOffset(${i})"
+            class="py-2 rounded-xl flex flex-col items-center justify-center transition ${
+              isSelected
+                ? 'bg-slate-900 text-white shadow-xs font-bold scale-[1.02]'
+                : 'bg-slate-100/80 hover:bg-slate-200/70 text-slate-600 font-medium'
+            }">
+            <span class="text-[10px] uppercase tracking-wider ${isSelected ? 'text-slate-300' : 'text-slate-400'}">${i === 0 ? 'Today' : dayShort}</span>
+            <span class="text-xs sm:text-sm font-display font-bold mt-0.5">${dayNum}</span>
+          </button>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderProgressBadges() {
+      const targetDate = getTargetDate();
+      const dateKey = formatDateKey(targetDate);
+      const dayCompletions = appState.completions[dateKey] || {};
+
+      ['shahenda', 'ahmed'].forEach((person) => {
+        const dueItems = appState.items.filter(
+          (item) => item.person === person && isItemDueOnDate(item, targetDate)
+        );
+        const doneCount = dueItems.filter((item) => Boolean(dayCompletions[item.id])).length;
+        const total = dueItems.length;
+        const pct = total > 0 ? Math.round((doneCount / total) * 100) : 100;
+
+        document.getElementById(`pct-${person}`).textContent = `${pct}%`;
+        document.getElementById(`badge-${person}`).textContent = `${doneCount}/${total}`;
+        document.getElementById(`prog-${person}`).style.width = `${pct}%`;
+      });
+    }
+
+    function renderProfileSubNav() {
+      const profile = uiState.activeProfile;
+      const theme = PROFILE_THEMES[profile];
+      const targetDate = getTargetDate();
+      const dateKey = formatDateKey(targetDate);
+      const dayCompletions = appState.completions[dateKey] || {};
+      const activeTab = uiState.activeSubTab[profile];
+
+      const titleEl = document.getElementById('subNavTitle');
+      const hintEl = document.getElementById('subNavHint');
+      const container = document.getElementById('subTabsContainer');
+
+      titleEl.className = `font-display font-bold text-xs uppercase tracking-wider ${theme.subNavTitleColor}`;
+      hintEl.className = `text-xs font-medium ${theme.subNavHintColor}`;
+      container.className = `grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 ${theme.subNavBg} rounded-2xl`;
+
+      const tabsConfig =
+        profile === 'shahenda'
+          ? [
+              { id: 'meds', label: 'Medications', icon: ICONS.pills },
+              { id: 'skin', label: 'Skin', icon: ICONS.droplet },
+              { id: 'hair', label: 'Hair', icon: ICONS.hair },
+            ]
+          : [
+              { id: 'all', label: 'All Today', icon: ICONS.layers },
+              { id: 'meds', label: 'Medications', icon: ICONS.pills },
+              { id: 'hair', label: 'Hair', icon: ICONS.hair },
+            ];
+
+      titleEl.textContent =
+        profile === 'shahenda' ? "Shahenda's Care Sections" : "Ahmed's Sections";
+
+      container.innerHTML = tabsConfig
+        .map((tab) => {
+          const matchingItems = appState.items.filter((item) => {
+            if (item.person !== profile) return false;
+            if (tab.id !== 'all' && item.category !== tab.id) return false;
+            return isItemDueOnDate(item, targetDate);
+          });
+          const done = matchingItems.filter((i) => Boolean(dayCompletions[i.id])).length;
+          const isSelected = activeTab === tab.id;
+
+          return `
+            <button onclick="switchSubTab('${tab.id}')"
+              class="min-h-[42px] py-2 px-2 sm:px-3 rounded-xl font-display font-bold text-xs sm:text-sm leading-none transition inline-flex items-center justify-center gap-1.5 ${
+                isSelected ? theme.subTabActive : theme.subTabInactive
+              }">
+              <span class="inline-flex items-center justify-center shrink-0">${tab.icon}</span>
+              <span class="truncate">${tab.label}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-full tabular-nums leading-none shrink-0 ${
+                isSelected ? theme.subBadgeActive : theme.subBadgeInactive
+              }">${done}/${matchingItems.length}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderTaskList() {
+      const container = document.getElementById('taskListContainer');
+      const targetDate = getTargetDate();
+      const dateKey = formatDateKey(targetDate);
+      const dayCompletions = appState.completions[dateKey] || {};
+      const profile = uiState.activeProfile;
+      const activeTab = uiState.activeSubTab[profile];
+      const theme = PROFILE_THEMES[profile];
+
+      const headingEl = document.getElementById('sectionHeading');
+      const subheadingEl = document.getElementById('sectionSubheading');
+
+      if (profile === 'shahenda') {
+        if (activeTab === 'meds') {
+          headingEl.textContent = "Shahenda's Daily Medications";
+          subheadingEl.textContent = 'Vita D3, Ferroduonal + Vit C, Floxia & Netlook schedule';
+        } else if (activeTab === 'skin') {
+          headingEl.textContent = "Shahenda's Checklist • Skin";
+          subheadingEl.textContent = 'Daily cleanser, moisturizer, SPF 50+ & Netlook dryness care';
+        } else {
+          headingEl.textContent = "Shahenda's Checklist • Hair";
+          subheadingEl.textContent = 'Neostrata lotion, Seropipe serum, Normelan vials & scalp care';
+        }
+      } else {
+        if (activeTab === 'all') {
+          headingEl.textContent = "Ahmed • Complete Daily Routine";
+          subheadingEl.textContent = 'Combined medications & hair care schedule for today';
+        } else if (activeTab === 'meds') {
+          headingEl.textContent = "Ahmed • Medications";
+          subheadingEl.textContent = 'Finjuve morning spray & Regaine 5% evening foam';
+        } else {
+          headingEl.textContent = "Ahmed • Hair Checklist";
+          subheadingEl.textContent = 'Nutrivan capsules, Justin Blue shampoo & Solodex lotion';
+        }
+      }
+
+      let items = appState.items.filter((item) => {
+        if (item.person !== profile) return false;
+        if (activeTab !== 'all' && item.category !== activeTab) return false;
+        return true;
+      });
+
+      if (uiState.dueTodayOnly) {
+        items = items.filter((item) => isItemDueOnDate(item, targetDate));
+      }
+
+      items.sort((a, b) => getEffectiveTime24(a).localeCompare(getEffectiveTime24(b)));
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white/90 rounded-3xl p-8 text-center border border-black/5 space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              ${ICONS.calendarCheck}
+            </div>
+            <h4 class="font-display font-bold text-slate-800">Nothing scheduled here for this day!</h4>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">
+              Toggle "Due Today Only" above to view weekly or alternating tasks, or add a new item.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items
+        .map((item) => {
+          const isDueToday = isItemDueOnDate(item, targetDate);
+          const completedAt = dayCompletions[item.id];
+          const isDone = Boolean(completedAt);
+          const time24 = getEffectiveTime24(item);
+          const time12 = formatTime12(time24);
+          const freqLabel = getFrequencyBadgeText(item);
+          const courseLabel = getCourseDayInfo(item, targetDate);
+          const categoryLabel =
+            item.category === 'skin'
+              ? 'Skin'
+              : item.category === 'hair'
+              ? 'Hair'
+              : 'Meds';
+
+          return `
+            <div class="task-card group bg-white rounded-2xl p-4 shadow-xs border transition-all duration-200 ${
+              isDone
+                ? 'border-emerald-200 bg-emerald-50/40'
+                : 'border-black/5 hover:border-slate-300'
+            }" data-item-id="${item.id}" data-time24="${time24}" data-done="${isDone}">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                
+                <!-- Left Details -->
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <!-- Scheduled Time Pill -->
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none bg-slate-100 text-slate-800">
+                      <span class="text-slate-500 inline-flex items-center">${ICONS.clock}</span>
+                      <span>${time12}</span>
+                    </span>
+
+                    <!-- Live Countdown Pill -->
+                    <span class="countdown-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none ${
+                      isDone
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }">
+                      ${isDone ? `${ICONS.check}<span>Done at ${escapeHtml(completedAt)}</span>` : '<span>Calculating...</span>'}
+                    </span>
+
+                    <!-- Category Tag (shown when viewing 'All Today') -->
+                    ${
+                      activeTab === 'all'
+                        ? `<span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-bold leading-none bg-slate-200/80 text-slate-700">${categoryLabel}</span>`
+                        : ''
+                    }
+
+                    <!-- Frequency Badge -->
+                    <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold leading-none ${theme.pillBg}">
+                      ${freqLabel}
+                    </span>
+
+                    ${
+                      !isDueToday
+                        ? `<span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold leading-none bg-slate-200 text-slate-600">Not Due Today</span>`
+                        : ''
+                    }
+
+                    ${
+                      courseLabel
+                        ? `<span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold leading-none bg-purple-100 text-purple-700">${courseLabel}</span>`
+                        : ''
+                    }
+                  </div>
+
+                  <h3 class="font-display font-extrabold text-base text-slate-900 leading-snug ${
+                    isDone ? 'line-through text-slate-400' : ''
+                  }">
+                    ${escapeHtml(item.name)}
+                  </h3>
+
+                  <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    ${escapeHtml(item.dosage)}
+                    ${item.duration ? `<span class="text-slate-400"> • ${escapeHtml(item.duration)}</span>` : ''}
+                  </p>
+                </div>
+
+                <!-- Right Actions: Mark as Done + Edit/Delete -->
+                <div class="flex items-center justify-between sm:justify-end gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                  <div class="flex items-center gap-1">
+                    <button onclick="openItemModal('${item.id}')" title="Edit Item"
+                      class="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition inline-flex items-center justify-center">
+                      ${ICONS.pen}
+                    </button>
+                    <button onclick="deleteItem('${item.id}')" title="Delete Item"
+                      class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition inline-flex items-center justify-center">
+                      ${ICONS.trash}
+                    </button>
+                  </div>
+
+                  <button onclick="toggleTaskCompletion('${item.id}')"
+                    class="h-10 px-4 rounded-xl font-display font-bold text-xs sm:text-sm leading-none transition-all active:scale-95 inline-flex items-center justify-center gap-2 shadow-xs ${
+                      isDone
+                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                        : theme.doneBtn
+                    }">
+                    <span class="inline-flex items-center">${isDone ? ICONS.rotateLeft : ICONS.checkCircle}</span>
+                    <span>${isDone ? 'Completed' : 'Mark as Done'}</span>
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. LIVE REAL-TIME COUNTDOWN TICKER (Runs every 1 second)
+    // -----------------------------------------------------------------------
+    function updateLiveCountdowns() {
+      const now = new Date();
+      document.getElementById('liveClockDisplay').textContent = now.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+
+      const isToday = uiState.selectedDateOffset === 0;
+      const targetDate = getTargetDate();
+      const dateKey = formatDateKey(targetDate);
+      const dayCompletions = appState.completions[dateKey] || {};
+
+      document.querySelectorAll('.task-card').forEach((card) => {
+        const isDone = card.getAttribute('data-done') === 'true';
+        if (isDone) return;
+
+        const badge = card.querySelector('.countdown-badge');
+        const time24 = card.getAttribute('data-time24');
+        if (!badge || !time24) return;
+
+        if (!isToday) {
+          badge.className = 'countdown-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none bg-slate-100 text-slate-600';
+          badge.innerHTML = `${ICONS.calendar}<span>Scheduled</span>`;
+          return;
+        }
+
+        const [h, m] = time24.split(':').map(Number);
+        const dueDate = new Date(now);
+        dueDate.setHours(h, m, 0, 0);
+
+        const diffMs = dueDate - now;
+        if (diffMs > 0) {
+          const hrs = Math.floor(diffMs / 3600000);
+          const mins = Math.floor((diffMs % 3600000) / 60000);
+          const secs = Math.floor((diffMs % 60000) / 1000);
+          const formatted = hrs > 0 ? `${hrs}h ${mins}m ${secs}s` : `${mins}m ${secs}s`;
+
+          badge.className = 'countdown-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none bg-amber-100 text-amber-800 tabular-nums';
+          badge.innerHTML = `${ICONS.hourglass}<span>Due in ${formatted}</span>`;
+        } else {
+          const overdueMins = Math.floor(Math.abs(diffMs) / 60000);
+          if (overdueMins < 15) {
+            badge.className = 'countdown-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none bg-emerald-100 text-emerald-800';
+            badge.innerHTML = `${ICONS.bell}<span>Due Now!</span>`;
+          } else {
+            const oHrs = Math.floor(overdueMins / 60);
+            const oMins = overdueMins % 60;
+            const oStr = oHrs > 0 ? `${oHrs}h ${oMins}m` : `${oMins}m`;
+            badge.className = 'countdown-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none bg-rose-100 text-rose-700';
+            badge.innerHTML = `${ICONS.alert}<span>Overdue by ${oStr}</span>`;
+          }
+        }
+      });
+
+      // Update Top Spotlight Banner for the active profile
+      const activeDueItems = appState.items
+        .filter((item) => item.person === uiState.activeProfile && isItemDueOnDate(item, targetDate))
+        .filter((item) => !dayCompletions[item.id])
+        .sort((a, b) => getEffectiveTime24(a).localeCompare(getEffectiveTime24(b)));
+
+      const titleEl = document.getElementById('nextUpTitle');
+      const subEl = document.getElementById('nextUpSubtitle');
+      const cdEl = document.getElementById('nextUpCountdown');
+      const timeEl = document.getElementById('nextUpTime');
+      const labelEl = document.getElementById('nextUpLabel');
+      const profileName = PROFILE_THEMES[uiState.activeProfile].displayName;
+
+      if (activeDueItems.length === 0) {
+        labelEl.textContent = 'All Caught Up!';
+        titleEl.textContent = `100% Complete for ${profileName}!`;
+        subEl.textContent = 'Every scheduled dose & care step is checked off.';
+        cdEl.textContent = 'DONE';
+        timeEl.textContent = 'Great job!';
+      } else {
+        let nextItem = activeDueItems[0];
+        if (isToday) {
+          const upcoming = activeDueItems.find((item) => {
+            const [h, m] = getEffectiveTime24(item).split(':').map(Number);
+            const d = new Date(now);
+            d.setHours(h, m, 0, 0);
+            return d >= now;
+          });
+          if (upcoming) nextItem = upcoming;
+        }
+
+        const t24 = getEffectiveTime24(nextItem);
+        const [h, m] = t24.split(':').map(Number);
+        const due = new Date(now);
+        due.setHours(h, m, 0, 0);
+        const diffMs = due - now;
+
+        labelEl.textContent = isToday ? (diffMs >= 0 ? 'Next Upcoming Dose' : 'Pending Dose') : 'Scheduled Item';
+        titleEl.textContent = nextItem.name;
+        subEl.textContent = nextItem.dosage;
+        timeEl.textContent = `Scheduled at ${formatTime12(t24)}`;
+
+        if (!isToday) {
+          cdEl.textContent = formatTime12(t24);
+        } else if (diffMs >= 0) {
+          const hrs = Math.floor(diffMs / 3600000);
+          const mins = Math.floor((diffMs % 3600000) / 60000);
+          const secs = Math.floor((diffMs % 60000) / 1000);
+          cdEl.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        } else {
+          cdEl.textContent = 'DUE NOW';
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. MODALS: ADD/EDIT ITEM, SCHEDULE SETTINGS, SYNC & BACKUP
+    // -----------------------------------------------------------------------
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openItemModal(editId = null) {
+      const form = document.getElementById('itemForm');
+      form.reset();
+      document.querySelectorAll('.day-cb').forEach((cb) => (cb.checked = false));
+
+      if (editId) {
+        const item = appState.items.find((i) => i.id === editId);
+        if (!item) return;
+        document.getElementById('itemModalTitle').textContent = 'Edit Checklist Item';
+        document.getElementById('editItemId').value = item.id;
+        document.getElementById('itemPerson').value = item.person;
+        updateCategoryOptionsForPerson(item.category || 'meds');
+        document.getElementById('itemName').value = item.name;
+        document.getElementById('itemDosage').value = item.dosage;
+        document.getElementById('itemAnchor').value = item.anchor || 'custom';
+        document.getElementById('itemCustomTime').value = getEffectiveTime24(item);
+        document.getElementById('itemFreqType').value = item.freqType || 'daily';
+        document.getElementById('itemDuration').value = item.duration || '';
+
+        if (item.freqType === 'days' && Array.isArray(item.days)) {
+          document.querySelectorAll('.day-cb').forEach((cb) => {
+            cb.checked = item.days.includes(Number(cb.value));
+          });
+        }
+      } else {
+        document.getElementById('itemModalTitle').textContent = 'Add New Item';
+        document.getElementById('editItemId').value = '';
+        document.getElementById('itemPerson').value = uiState.activeProfile;
+        const currentSub = uiState.activeSubTab[uiState.activeProfile];
+        const defaultCat = currentSub === 'all' ? 'meds' : currentSub;
+        updateCategoryOptionsForPerson(defaultCat);
+        document.getElementById('itemAnchor').value = 'wakeup';
+        document.getElementById('itemCustomTime').value = appState.anchors.wakeup;
+        document.getElementById('itemFreqType').value = 'daily';
+      }
+
+      toggleDaysSelector();
+      openModal('itemModal');
+    }
+
+    function updateCategoryOptionsForPerson(selectedCat = null) {
+      const person = document.getElementById('itemPerson').value;
+      const catSelect = document.getElementById('itemCategory');
+      const prevVal = selectedCat || catSelect.value;
+
+      if (person === 'shahenda') {
+        catSelect.innerHTML = `
+          <option value="meds">Medications</option>
+          <option value="skin">Skin Checklist</option>
+          <option value="hair">Hair Checklist</option>
+        `;
+      } else {
+        catSelect.innerHTML = `
+          <option value="meds">Medications</option>
+          <option value="hair">Hair Checklist</option>
+        `;
+      }
+
+      if (Array.from(catSelect.options).some((o) => o.value === prevVal)) {
+        catSelect.value = prevVal;
+      }
+    }
+
+    function handleAnchorSelectChange() {
+      const anchor = document.getElementById('itemAnchor').value;
+      if (anchor !== 'custom' && appState.anchors[anchor]) {
+        document.getElementById('itemCustomTime').value = appState.anchors[anchor];
+      }
+    }
+
+    function toggleDaysSelector() {
+      const freq = document.getElementById('itemFreqType').value;
+      const wrapper = document.getElementById('daysSelectorWrapper');
+      if (freq === 'days') {
+        wrapper.classList.remove('hidden');
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    function saveItemForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editItemId').value;
+      const person = document.getElementById('itemPerson').value;
+      const category = document.getElementById('itemCategory').value;
+      const name = document.getElementById('itemName').value.trim();
+      const dosage = document.getElementById('itemDosage').value.trim();
+      const anchor = document.getElementById('itemAnchor').value;
+      const customTime = document.getElementById('itemCustomTime').value;
+      const freqType = document.getElementById('itemFreqType').value;
+      const duration = document.getElementById('itemDuration').value.trim();
+      const days = Array.from(document.querySelectorAll('.day-cb:checked')).map((cb) => Number(cb.value));
+
+      if (editId) {
+        const idx = appState.items.findIndex((i) => i.id === editId);
+        if (idx !== -1) {
+          appState.items[idx] = {
+            ...appState.items[idx],
+            person,
+            category,
+            name,
+            dosage,
+            anchor,
+            customTime,
+            freqType,
+            days,
+            duration,
+          };
+        }
+        showToast('Item updated!');
+      } else {
+        appState.items.push({
+          id: 'custom-' + Date.now(),
+          person,
+          category,
+          name,
+          dosage,
+          anchor,
+          customTime,
+          freqType,
+          days,
+          duration,
+        });
+        showToast('Added to checklist!');
+      }
+
+      persistState();
+      closeModal('itemModal');
+      renderAll();
+    }
+
+    function deleteItem(id) {
+      appState.items = appState.items.filter((i) => i.id !== id);
+      persistState();
+      showToast('Item removed');
+      renderAll();
+    }
+
+    function openScheduleModal() {
+      document.getElementById('anchorWakeup').value = appState.anchors.wakeup;
+      document.getElementById('anchorLunch').value = appState.anchors.lunch;
+      document.getElementById('anchorDinner').value = appState.anchors.dinner;
+      document.getElementById('anchorBedtime').value = appState.anchors.bedtime;
+      openModal('scheduleModal');
+    }
+
+    function saveScheduleSettings(e) {
+      e.preventDefault();
+      appState.anchors.wakeup = document.getElementById('anchorWakeup').value || '08:15';
+      appState.anchors.lunch = document.getElementById('anchorLunch').value || '15:30';
+      appState.anchors.dinner = document.getElementById('anchorDinner').value || '20:30';
+      appState.anchors.bedtime = document.getElementById('anchorBedtime').value || '23:00';
+      persistState();
+      closeModal('scheduleModal');
+      showToast('Daily meal & anchor times updated!');
+      renderAll();
+    }
+
+    function openSyncModal() {
+      openModal('syncModal');
+    }
+
+    function saveFirebaseConfig(e) {
+      e.preventDefault();
+      const roomCode = document.getElementById('fbRoomCode').value.trim();
+      const rawJson = document.getElementById('fbConfigInput').value.trim();
+      if (!roomCode || !rawJson) {
+        showToast('Please enter both Room Code and Config JSON', 'error');
+        return;
+      }
+
+      try {
+        const config = JSON.parse(rawJson);
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ config, roomCode }));
+        initFirebaseFromStorage();
+        closeModal('syncModal');
+        showToast('Connected to live Firebase sync!');
+      } catch (err) {
+        showToast('Invalid JSON format in Firebase config', 'error');
+      }
+    }
+
+    function disconnectFirebase() {
+      localStorage.removeItem(FB_CONFIG_KEY);
+      if (unsubscribeFirestore) unsubscribeFirestore();
+      db = null;
+      updateSyncBadge(false);
+      closeModal('syncModal');
+      showToast('Switched to Local Storage mode');
+    }
+
+    function exportBackupJSON() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      const tempArea = document.createElement('textarea');
+      tempArea.value = jsonStr;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast('Backup JSON copied to clipboard!');
+    }
+
+    function resetToDefaultPrescriptions() {
+      appState.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      appState.anchors = { ...DEFAULT_ANCHORS };
+      persistState();
+      closeModal('syncModal');
+      renderAll();
+      showToast('Default prescriptions restored!');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. INITIALIZATION ON WINDOW LOAD
+    // -----------------------------------------------------------------------
+    window.onload = function () {
+      loadState();
+      applyTheme(uiState.activeProfile);
+      renderAll();
+      initFirebaseFromStorage();
+      setInterval(updateLiveCountdowns, 1000);
+    };
+  </script>
+</body>
+</html>
