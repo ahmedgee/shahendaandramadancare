@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="CareSync" />
-  <title>CareSync — Shahenda & Ahmed</title>
+  <meta name="apple-mobile-web-app-title" content="Shahenda & Ramadan" />
+  <title>Shahenda's & Ramadan's Care</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,13 +15,6 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Tone.js for gentle, pleasant completion chimes (synthesized, no external audio URLs) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-
-  <!-- Firebase Modular SDK (Compat build for clean single-file browser loading) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
     tailwind.config = {
@@ -81,55 +74,93 @@
 <body class="min-h-screen bg-[#FFF0F5] text-slate-800 antialiased selection:bg-pink-200">
 
   <!-- Sticky Top App Bar -->
-  <header id="appHeader" class="sticky top-0 z-30 glass-header bg-white/85 border-b border-black/5 transition-colors duration-300">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <!-- Brand & Live Clock -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="brandIcon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center shadow-sm shrink-0 transition-all duration-300">
-          <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-            <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <h1 class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 truncate">
-            CareSync
-          </h1>
-          <div class="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-            <span id="liveClockDisplay" class="tabular-nums">--:--:--</span>
-            <span>•</span>
-            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold leading-none">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-              <span>Local Mode</span>
-            </span>
+  <header id="appHeader" class="sticky top-0 z-30 glass-header bg-white/90 border-b border-black/5 transition-colors duration-300">
+    <div class="max-w-4xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3">
+      <!-- Top Row: Brand Title + Primary Add Action on Mobile, All Actions on Desktop -->
+      <div class="flex items-center justify-between gap-2.5">
+        <!-- Brand & Live Clock -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div id="brandIcon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center shadow-sm shrink-0 transition-all duration-300">
+            <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+            </svg>
           </div>
+          <div class="min-w-0 flex-1">
+            <h1 class="font-display font-extrabold text-[15px] sm:text-lg tracking-tight text-slate-900 leading-tight truncate">
+              Shahenda's & Ramadan's Care
+            </h1>
+            <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5 min-w-0">
+              <span id="liveClockDisplay" class="tabular-nums whitespace-nowrap shrink-0">--:--:--</span>
+              <span class="shrink-0">•</span>
+              <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold leading-none max-w-[130px] sm:max-w-[200px] truncate">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                <span class="truncate">Local Mode</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Action Buttons + Mobile Primary Add Button -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="exportProfileICS()" title="Add Due Items to iPhone Calendar & Reminders"
+            class="hidden sm:inline-flex h-10 px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition items-center justify-center gap-1.5 text-xs font-semibold leading-none">
+            <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span>iPhone Cal</span>
+          </button>
+
+          <button onclick="openScheduleModal()" title="Edit Meal & Anchor Times"
+            class="hidden sm:inline-flex h-10 px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition items-center justify-center gap-1.5 text-xs font-semibold leading-none">
+            <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>Meal Times</span>
+          </button>
+
+          <button onclick="openSyncModal()" title="Live Cloud Sync & Backup"
+            class="hidden sm:inline-flex h-10 px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition items-center justify-center gap-1.5 text-xs font-semibold leading-none">
+            <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+            <span>Sync</span>
+          </button>
+
+          <button onclick="openItemModal()" id="headerAddBtn"
+            class="h-10 px-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 active:scale-95 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 text-xs font-bold leading-none shrink-0">
+            <svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Add</span>
+          </button>
         </div>
       </div>
 
-      <!-- Header Quick Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="openScheduleModal()" title="Edit Meal & Anchor Times"
-          class="h-10 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition inline-flex items-center justify-center gap-1.5 text-xs font-semibold leading-none">
-          <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Mobile-Only Clean Quick Action Toolbar (Prevents crowding & overlapping on iPhone) -->
+      <div class="grid grid-cols-3 gap-2 pt-2.5 mt-2.5 border-t border-slate-200/60 sm:hidden">
+        <button onclick="exportProfileICS()"
+          class="h-9 px-2 rounded-xl bg-white active:scale-95 border border-slate-200/80 text-slate-700 shadow-2xs transition inline-flex items-center justify-center gap-1.5 text-[11px] font-bold leading-none">
+          <svg class="icon-svg w-3.5 h-3.5 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>iPhone Cal</span>
+        </button>
+
+        <button onclick="openScheduleModal()"
+          class="h-9 px-2 rounded-xl bg-white active:scale-95 border border-slate-200/80 text-slate-700 shadow-2xs transition inline-flex items-center justify-center gap-1.5 text-[11px] font-bold leading-none">
+          <svg class="icon-svg w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
           </svg>
-          <span class="hidden sm:inline">Meal Times</span>
+          <span>Meal Times</span>
         </button>
 
-        <button onclick="openSyncModal()" title="Live Cloud Sync & Backup"
-          class="h-10 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-slate-50 active:scale-95 border border-slate-200/80 text-slate-700 shadow-xs transition inline-flex items-center justify-center gap-1.5 text-xs font-semibold leading-none">
-          <svg class="icon-svg w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button onclick="openSyncModal()"
+          class="h-9 px-2 rounded-xl bg-white active:scale-95 border border-slate-200/80 text-slate-700 shadow-2xs transition inline-flex items-center justify-center gap-1.5 text-[11px] font-bold leading-none">
+          <svg class="icon-svg w-3.5 h-3.5 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
           </svg>
-          <span class="hidden sm:inline">Sync</span>
-        </button>
-
-        <button onclick="openItemModal()" id="headerAddBtn"
-          class="h-10 px-3 sm:px-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 active:scale-95 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5 text-xs font-bold leading-none">
-          <svg class="icon-svg w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          <span>Add</span>
+          <span>Sync</span>
         </button>
       </div>
     </div>
@@ -145,11 +176,8 @@
         <button onclick="switchProfile('shahenda')" id="tab-shahenda"
           class="profile-tab group relative p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 bg-white border-pink-400 shadow-md ring-2 ring-pink-200">
           <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
-              <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-                <path d="M20 3v4"/><path d="M22 5h-4"/>
-              </svg>
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-pink-100 text-xl sm:text-2xl flex items-center justify-center shrink-0 leading-none" role="img" aria-label="Shahenda">
+              💗
             </span>
             <div class="flex items-center gap-1.5">
               <span id="pct-shahenda" class="text-xs font-extrabold text-pink-600 tabular-nums leading-none">0%</span>
@@ -169,11 +197,8 @@
         <button onclick="switchProfile('ahmed')" id="tab-ahmed"
           class="profile-tab group relative p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all duration-200 bg-white/80 border-transparent hover:bg-white">
           <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-              <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <path d="m9 12 2 2 4-4"/>
-              </svg>
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 text-xl sm:text-2xl flex items-center justify-center shrink-0 leading-none" role="img" aria-label="Ahmed">
+              🕷️
             </span>
             <div class="flex items-center gap-1.5">
               <span id="pct-ahmed" class="text-xs font-extrabold text-sky-600 tabular-nums leading-none">0%</span>
@@ -285,6 +310,14 @@
     <section id="taskListContainer" class="space-y-3">
       <!-- Task cards rendered dynamically via JS -->
     </section>
+
+    <!-- 7. Sweet Couple Footer -->
+    <footer class="pt-6 pb-2 text-center">
+      <div class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white/85 border border-pink-200/70 shadow-xs text-sm font-display font-bold text-slate-700">
+        <span>I love you Shahenda</span>
+        <span class="text-rose-500 text-base leading-none" aria-label="heart">❤️</span>
+      </div>
+    </footer>
 
   </main>
 
@@ -872,6 +905,19 @@
     const LEGACY_STORAGE_KEY = 'caresync_trio_state_v1';
     const FB_CONFIG_KEY = 'caresync_trio_firebase_v1';
 
+    // Default pre-configured Firebase Live Sync for Shahenda & Ahmed
+    const DEFAULT_FIREBASE_SETUP = {
+      roomCode: 'shahendawramadan',
+      config: {
+        apiKey: 'AIzaSyBgkCJcsDWGFNg2IyvrRjIxdcfuEV6k06c',
+        authDomain: 'shahendawramadan.firebaseapp.com',
+        projectId: 'shahendawramadan',
+        storageBucket: 'shahendawramadan.firebasestorage.app',
+        messagingSenderId: '440174993813',
+        appId: '1:440174993813:web:a8488b484810f50da4d69c',
+      },
+    };
+
     let appState = {
       anchors: { ...DEFAULT_ANCHORS },
       items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
@@ -891,6 +937,7 @@
     let db = null;
     let unsubscribeFirestore = null;
     let isRemoteUpdate = false;
+    let notifiedDoseKeys = new Set();
 
     // Theme palettes for Shahenda (Soft Pink) & Ahmed (Baby Blue)
     const PROFILE_THEMES = {
@@ -1048,9 +1095,13 @@
 
     function initFirebaseFromStorage() {
       try {
+        if (typeof firebase === 'undefined') {
+          updateSyncBadge(false);
+          return;
+        }
         const raw = localStorage.getItem(FB_CONFIG_KEY);
-        if (!raw) return;
-        const { config, roomCode } = JSON.parse(raw);
+        const parsed = raw ? JSON.parse(raw) : DEFAULT_FIREBASE_SETUP;
+        const { config, roomCode } = parsed;
         if (!config || !roomCode) return;
 
         document.getElementById('fbRoomCode').value = roomCode;
@@ -1095,11 +1146,11 @@
     function updateSyncBadge(connected, roomCode = '') {
       const pill = document.getElementById('syncStatusPill');
       if (connected) {
-        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold leading-none';
-        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span><span>Live: ${escapeHtml(roomCode)}</span>`;
+        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold leading-none max-w-[130px] sm:max-w-[200px] truncate';
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span><span class="truncate">Live: ${escapeHtml(roomCode)}</span>`;
       } else {
-        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold leading-none';
-        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span>Local Mode</span>`;
+        pill.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold leading-none max-w-[130px] sm:max-w-[200px] truncate';
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span class="truncate">Local Mode</span>`;
       }
     }
 
@@ -1495,13 +1546,16 @@
 
                   <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                     ${escapeHtml(item.dosage)}
-                    ${item.duration ? `<span class="text-slate-400"> • ${escapeHtml(item.duration)}</span>` : ''}
                   </p>
                 </div>
 
-                <!-- Right Actions: Mark as Done + Edit/Delete -->
+                <!-- Right Actions: Calendar Reminder + Mark as Done + Edit/Delete -->
                 <div class="flex items-center justify-between sm:justify-end gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
                   <div class="flex items-center gap-1">
+                    <button onclick="exportSingleItemICS('${item.id}')" title="Add to iPhone Calendar & Reminders"
+                      class="w-9 h-9 rounded-xl text-slate-500 hover:text-sky-600 hover:bg-sky-50 transition inline-flex items-center justify-center">
+                      ${ICONS.calendar}
+                    </button>
                     <button onclick="openItemModal('${item.id}')" title="Edit Item"
                       class="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition inline-flex items-center justify-center">
                       ${ICONS.pen}
@@ -1578,6 +1632,18 @@
           if (overdueMins < 15) {
             badge.className = 'countdown-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold leading-none bg-emerald-100 text-emerald-800';
             badge.innerHTML = `${ICONS.bell}<span>Due Now!</span>`;
+            const itemId = card.getAttribute('data-item-id');
+            const notifyKey = `${dateKey}:${itemId}`;
+            if (!notifiedDoseKeys.has(notifyKey)) {
+              notifiedDoseKeys.add(notifyKey);
+              const dueItem = appState.items.find((i) => i.id === itemId);
+              if (dueItem) {
+                triggerBrowserNotification(
+                  `CareSync Reminder (${PROFILE_THEMES[dueItem.person].displayName})`,
+                  `${dueItem.name} — ${dueItem.dosage}`
+                );
+              }
+            }
           } else {
             const oHrs = Math.floor(overdueMins / 60);
             const oMins = overdueMins % 60;
@@ -1823,20 +1889,37 @@
     function saveFirebaseConfig(e) {
       e.preventDefault();
       const roomCode = document.getElementById('fbRoomCode').value.trim();
-      const rawJson = document.getElementById('fbConfigInput').value.trim();
-      if (!roomCode || !rawJson) {
-        showToast('Please enter both Room Code and Config JSON', 'error');
+      let rawInput = document.getElementById('fbConfigInput').value.trim();
+      if (!roomCode || !rawInput) {
+        showToast('Please enter both Room Code and Config', 'error');
         return;
       }
 
       try {
-        const config = JSON.parse(rawJson);
+        // Normalize iOS curly/smart quotes and extract object braces if full JS snippet was pasted
+        rawInput = rawInput
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2018\u2019]/g, "'");
+
+        const firstBrace = rawInput.indexOf('{');
+        const lastBrace = rawInput.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          rawInput = rawInput.slice(firstBrace, lastBrace + 1);
+        }
+
+        // Quote unquoted JS object keys (e.g., apiKey: "..." -> "apiKey": "...") and strip trailing commas
+        const normalizedJson = rawInput
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'([^']*)'/g, '"$1"')
+          .replace(/,\s*}/g, '}');
+
+        const config = JSON.parse(normalizedJson);
         localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ config, roomCode }));
         initFirebaseFromStorage();
         closeModal('syncModal');
         showToast('Connected to live Firebase sync!');
       } catch (err) {
-        showToast('Invalid JSON format in Firebase config', 'error');
+        showToast('Could not read Firebase config — check format', 'error');
       }
     }
 
@@ -1869,6 +1952,129 @@
       showToast('Default prescriptions restored!');
     }
 
+    // -----------------------------------------------------------------------
+    // 9B. IPHONE CALENDAR / REMINDERS (.ICS EXPORT) & INSTANT TEST ALERT
+    // -----------------------------------------------------------------------
+    function formatICSDateTime(dateObj, time24) {
+      const [h, m] = time24.split(':').map(Number);
+      const d = new Date(dateObj);
+      d.setHours(h, m, 0, 0);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    }
+
+    function buildICSRecurrenceRule(item) {
+      if (item.freqType === 'daily') return 'RRULE:FREQ=DAILY';
+      if (item.freqType === 'eod') return 'RRULE:FREQ=DAILY;INTERVAL=2';
+      if (item.freqType === 'days' && Array.isArray(item.days) && item.days.length > 0) {
+        const icsDays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+        const byDay = item.days.map((d) => icsDays[d]).join(',');
+        return `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`;
+      }
+      return 'RRULE:FREQ=DAILY';
+    }
+
+    function buildICSEventBlock(item, targetDate) {
+      const time24 = getEffectiveTime24(item);
+      const dtStart = formatICSDateTime(targetDate, time24);
+      const [h, m] = time24.split(':').map(Number);
+      const endDate = new Date(targetDate);
+      endDate.setHours(h, m + 15, 0, 0);
+      const pad = (n) => String(n).padStart(2, '0');
+      const dtEnd = `${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}T${pad(endDate.getHours())}${pad(endDate.getMinutes())}00`;
+      const personName = PROFILE_THEMES[item.person]?.displayName || 'CareSync';
+      const rrule = buildICSRecurrenceRule(item);
+
+      return [
+        'BEGIN:VEVENT',
+        `UID:${item.id}-${Date.now()}@caresync.app`,
+        `DTSTAMP:${dtStart}`,
+        `DTSTART:${dtStart}`,
+        `DTEND:${dtEnd}`,
+        rrule,
+        `SUMMARY:${personName}: ${item.name}`,
+        `DESCRIPTION:${item.dosage}${item.duration ? ' (' + item.duration + ')' : ''}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT10M',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:Upcoming in 10 mins: ${item.name}`,
+        'END:VALARM',
+        'BEGIN:VALARM',
+        'TRIGGER:PT0M',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:Time now: ${item.name} - ${item.dosage}`,
+        'END:VALARM',
+        'END:VEVENT',
+      ].join('\r\n');
+    }
+
+    function downloadICSFile(icsContent, filename) {
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function exportSingleItemICS(itemId) {
+      const item = appState.items.find((i) => i.id === itemId);
+      if (!item) return;
+      requestNotificationPermissionSilently();
+      const targetDate = getTargetDate();
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//CareSync Couple//EN',
+        buildICSEventBlock(item, targetDate),
+        'END:VCALENDAR',
+      ].join('\r\n');
+      downloadICSFile(ics, `${item.id}.ics`);
+      showToast('Calendar reminder ready! Tap Add on iPhone');
+    }
+
+    function exportProfileICS() {
+      requestNotificationPermissionSilently();
+      const targetDate = getTargetDate();
+      const profile = uiState.activeProfile;
+      const items = appState.items.filter(
+        (i) => i.person === profile && isItemDueOnDate(i, targetDate)
+      );
+      if (items.length === 0) {
+        showToast('No items due today to export', 'error');
+        return;
+      }
+      const events = items.map((item) => buildICSEventBlock(item, targetDate)).join('\r\n');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//CareSync Couple//EN',
+        events,
+        'END:VCALENDAR',
+      ].join('\r\n');
+      downloadICSFile(ics, `caresync-${profile}.ics`);
+      showToast(`Exported ${items.length} reminders for ${PROFILE_THEMES[profile].displayName}!`);
+    }
+
+    function requestNotificationPermissionSilently() {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission();
+        }
+      } catch (e) {}
+    }
+
+    function triggerBrowserNotification(title, body) {
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body });
+        }
+      } catch (e) {}
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1888,5 +2094,10 @@
       setInterval(updateLiveCountdowns, 1000);
     };
   </script>
+
+  <!-- Deferred non-blocking external libraries so iPhone Safari renders immediately -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </body>
 </html>
