@@ -937,6 +937,8 @@
     let db = null;
     let unsubscribeFirestore = null;
     let isRemoteUpdate = false;
+    let hasLoadedInitialRemote = false;
+    let lastLocalWriteTime = 0;
     let notifiedDoseKeys = new Set();
 
     // Theme palettes for Shahenda (Soft Pink) & Ahmed (Baby Blue)
@@ -1076,6 +1078,7 @@
     }
 
     function persistState() {
+      lastLocalWriteTime = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
@@ -1083,17 +1086,20 @@
       }
 
       if (db && !isRemoteUpdate) {
-        let fbMeta = DEFAULT_FIREBASE_SETUP;
-        try {
-          const savedFb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
-          if (savedFb && savedFb.roomCode) fbMeta = savedFb;
-        } catch (e) {}
-
-        if (fbMeta.roomCode) {
+        const fbMeta = getActiveFirebaseSetup();
+        if (fbMeta && fbMeta.roomCode) {
+          // Use full document set (without merge) so deleted/unchecked keys are removed in Firestore too
+          const payload = JSON.parse(JSON.stringify(appState));
+          payload.updatedAt = Date.now();
           db.collection('caresync_rooms')
             .doc(fbMeta.roomCode)
-            .set(appState, { merge: true })
-            .catch((e) => console.warn('Firestore sync error:', e));
+            .set(payload)
+            .catch((e) => {
+              console.error('Firestore sync error:', e);
+              if (e && e.code === 'permission-denied') {
+                showToast('Firestore Rules locked — enable Test Mode in Firebase', 'error');
+              }
+            });
         }
       }
     }
@@ -1103,27 +1109,31 @@
         const raw = localStorage.getItem(FB_CONFIG_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          if (parsed && parsed.disabled) return null;
           if (parsed && parsed.config && parsed.config.apiKey && parsed.roomCode) {
             return parsed;
           }
         }
       } catch (e) {}
-      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FIREBASE_SETUP));
+      try {
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FIREBASE_SETUP));
+      } catch (e) {}
       return DEFAULT_FIREBASE_SETUP;
     }
 
     function initFirebaseFromStorage(retryCount = 0) {
       try {
         if (typeof firebase === 'undefined') {
-          if (retryCount < 15) {
-            setTimeout(() => initFirebaseFromStorage(retryCount + 1), 300);
+          if (retryCount < 20) {
+            setTimeout(() => initFirebaseFromStorage(retryCount + 1), 250);
           } else {
             updateSyncBadge(false);
           }
           return;
         }
-        const { config, roomCode } = getActiveFirebaseSetup();
-        if (!config || !roomCode) return;
+        const setup = getActiveFirebaseSetup();
+        if (!setup || !setup.config || !setup.roomCode) return;
+        const { config, roomCode } = setup;
 
         document.getElementById('fbRoomCode').value = roomCode;
         document.getElementById('fbConfigInput').value = JSON.stringify(config, null, 2);
@@ -1140,22 +1150,38 @@
           .onSnapshot(
             (doc) => {
               updateSyncBadge(true, roomCode);
+              // Ignore local pending writes echo so optimistic UI isn't overwritten mid-tap
+              if (doc.metadata && doc.metadata.hasPendingWrites) return;
+
               if (doc.exists) {
                 const data = doc.data();
+                // If user just tapped locally within the last 1.5s, avoid stale server snapshot overwrite
+                if (hasLoadedInitialRemote && Date.now() - lastLocalWriteTime < 1500) {
+                  return;
+                }
+                hasLoadedInitialRemote = true;
                 isRemoteUpdate = true;
-                if (data.anchors) appState.anchors = data.anchors;
-                if (data.items) appState.items = migrateLegacyItems(data.items);
-                if (data.completions) appState.completions = data.completions;
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (data.anchors) appState.anchors = { ...DEFAULT_ANCHORS, ...data.anchors };
+                if (Array.isArray(data.items) && data.items.length > 0) {
+                  appState.items = migrateLegacyItems(data.items);
+                }
+                appState.completions = data.completions || {};
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                } catch (e) {}
                 renderAll();
                 isRemoteUpdate = false;
               } else {
+                hasLoadedInitialRemote = true;
                 persistState();
               }
             },
             (err) => {
               console.error('Snapshot listener failed:', err);
               updateSyncBadge(false);
+              if (err && err.code === 'permission-denied') {
+                showToast('Firebase Firestore permission denied — check Rules', 'error');
+              }
             }
           );
       } catch (err) {
@@ -1904,9 +1930,9 @@
     }
 
     function openSyncModal() {
-      const { config, roomCode } = getActiveFirebaseSetup();
-      document.getElementById('fbRoomCode').value = roomCode;
-      document.getElementById('fbConfigInput').value = JSON.stringify(config, null, 2);
+      const setup = getActiveFirebaseSetup() || DEFAULT_FIREBASE_SETUP;
+      document.getElementById('fbRoomCode').value = setup.roomCode;
+      document.getElementById('fbConfigInput').value = JSON.stringify(setup.config, null, 2);
       openModal('syncModal');
     }
 
