@@ -1083,7 +1083,12 @@
       }
 
       if (db && !isRemoteUpdate) {
-        const fbMeta = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        let fbMeta = DEFAULT_FIREBASE_SETUP;
+        try {
+          const savedFb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
+          if (savedFb && savedFb.roomCode) fbMeta = savedFb;
+        } catch (e) {}
+
         if (fbMeta.roomCode) {
           db.collection('caresync_rooms')
             .doc(fbMeta.roomCode)
@@ -1093,15 +1098,31 @@
       }
     }
 
-    function initFirebaseFromStorage() {
+    function getActiveFirebaseSetup() {
+      try {
+        const raw = localStorage.getItem(FB_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.config && parsed.config.apiKey && parsed.roomCode) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FIREBASE_SETUP));
+      return DEFAULT_FIREBASE_SETUP;
+    }
+
+    function initFirebaseFromStorage(retryCount = 0) {
       try {
         if (typeof firebase === 'undefined') {
-          updateSyncBadge(false);
+          if (retryCount < 15) {
+            setTimeout(() => initFirebaseFromStorage(retryCount + 1), 300);
+          } else {
+            updateSyncBadge(false);
+          }
           return;
         }
-        const raw = localStorage.getItem(FB_CONFIG_KEY);
-        const parsed = raw ? JSON.parse(raw) : DEFAULT_FIREBASE_SETUP;
-        const { config, roomCode } = parsed;
+        const { config, roomCode } = getActiveFirebaseSetup();
         if (!config || !roomCode) return;
 
         document.getElementById('fbRoomCode').value = roomCode;
@@ -1883,6 +1904,9 @@
     }
 
     function openSyncModal() {
+      const { config, roomCode } = getActiveFirebaseSetup();
+      document.getElementById('fbRoomCode').value = roomCode;
+      document.getElementById('fbConfigInput').value = JSON.stringify(config, null, 2);
       openModal('syncModal');
     }
 
@@ -1924,7 +1948,7 @@
     }
 
     function disconnectFirebase() {
-      localStorage.removeItem(FB_CONFIG_KEY);
+      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ disabled: true }));
       if (unsubscribeFirestore) unsubscribeFirestore();
       db = null;
       updateSyncBadge(false);
